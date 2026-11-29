@@ -285,7 +285,7 @@ actions:
             } %}
             {% set ev = dict(ev, day=as_datetime(e.start).strftime('%A %-d %B %Y')) %}
             {% set ev = dict(ev, already_ended=true) if (as_datetime(e.end) | as_local if e.end | string | length > 10 else today_at() + timedelta(days=(as_datetime(e.end).date() - now().date()).days)) <= now() else ev %}
-            {% set ev = dict(ev, location=e.location | regex_replace('\\s+', ' ') | trim) if e.location else ev %}
+            {% set ev = dict(ev, location=e.location | regex_replace('\\s+', ' ') | trim) if e.get('location') else ev %}
             {% set desc = e.description | default('', true) | string | regex_replace('\\s+', ' ') | trim %}
             {% set ev = dict(ev, description=desc[:200] ~ ('...' if desc | length > 200 else '')) if desc else ev %}
             {% set ns.events = ns.events + [ev] %}
