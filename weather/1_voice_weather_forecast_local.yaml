@@ -55,6 +55,11 @@ blueprint:
     * What is the weather forecast for next Thursday
     * What will the weather be like this evening
     * What's the weather for Saturday afternoon
+    * What's the weather like this weekend
+
+    Weekend requests cover the upcoming Saturday and Sunday. On Saturday, that
+    means today and tomorrow; on Sunday, it means the following weekend.
+    A daily or twice-daily forecast must be available for each date.
   input:
     weather_entity:
       name: Weather Entity
@@ -78,6 +83,7 @@ blueprint:
             - "what('s| is) [this|next|the] [{phrase}] weather [forecast]"
             - "what('s| is) the weather [forecast] [for] [this|next] ({phrase}|day)"
             - "what('ll| will) the weather [forecast] be [like] [[for] [[the] coming|this] ({phrase}|day)]"
+            - "what('s| is) the weather [forecast] like [for] [this] {phrase}"
     daily_forecast_settings:
       name: Settings for the daily forecast.
       icon: mdi:chat
@@ -111,6 +117,16 @@ blueprint:
               multiple: true
           default:
             - "day after tomorrow"
+        weekend:
+          name: Weekend
+          description: Phrases to request the upcoming Saturday and Sunday
+          selector:
+            text:
+              multiline: false
+              multiple: true
+          default:
+            - "weekend"
+            - "this weekend"
         monday:
           name: Monday
           description: Phrases to request next monday's forecast
@@ -448,6 +464,35 @@ blueprint:
               multiline: true
               multiple: false
           default: "No forecast data available for the requested period"
+        response_weekend:
+          name: Response for the upcoming weekend
+          description: The response given by Assist for Saturday and Sunday. The weekend_forecasts variable contains each day's forecast and availability.
+          selector:
+            text:
+              multiline: true
+              multiple: false
+          default: >-
+            {% for day in weekend_forecasts %}
+              {{ day.name }}:
+              {% if not day.forecast %}
+                No forecast data is available.
+              {% else %}
+                {% set f = day.forecast %}
+                {% if f.get('condition') %}
+                  {% set description = translations.get(f.condition, f.condition | replace('-', ' ')) %}
+                  {% if description.startswith('and ') %}{% set description = description[4:] %}
+                  {% elif description.startswith('with ') %}{% set description = description[5:] %}{% endif %}
+                  {{ description | capitalize }}.
+                {% endif %}
+                {% if f.get('temperature') is number %}
+                  {% if day.partial %}Forecast temperature{% else %}High{% endif %} {{ f.temperature | round(value_round) }} degrees.
+                {% endif %}
+                {% if f.get('templow') is number %}Low {{ f.templow | round(value_round) }} degrees.{% endif %}
+                {% if f.get('precipitation_probability') is number %}Precipitation chance {{ f.precipitation_probability | round(value_round) }} percent.{% endif %}
+                {% if day.partial %}Only a partial-day forecast is available.{% endif %}
+                {% if not f.get('condition') and f.get('temperature') is not number and f.get('templow') is not number and f.get('precipitation_probability') is not number %}No forecast details are available.{% endif %}
+              {% endif %}
+            {% endfor %}
         response_current:
           name: Response for current weather
           description: The response given by Assist for the current weather conditions.
@@ -525,6 +570,8 @@ variables:
       start: "18:00:00"
       end: "23:59:59"
   phrase: "{{ (trigger.get('slots', {}).get('phrase') or '') | lower | trim or none }}"
+  weekend_phrases: !input weekend
+  is_weekend: "{{ phrase is not none and phrase in weekend_phrases | map('lower') | map('trim') | list }}"
   current_phrases: !input current
   tomorrow_phrases: !input tomorrow
   day_after_tomorrow_phrases: !input day_after_tomorrow
@@ -616,6 +663,50 @@ variables:
        | map(attribute='0') | list | last | default('') if current_wind_speed is not none else '' }}
 actions:
   - choose:
+      - conditions: "{{ is_weekend and ('daily' in supported or 'twice_daily' in supported) }}"
+        sequence:
+          - alias: Get the weekend forecast data
+            action: weather.get_forecasts
+            target:
+              entity_id: !input weather_entity
+            data:
+              type: "{{ 'daily' if 'daily' in supported else 'twice_daily' }}"
+            response_variable: weather
+            continue_on_error: true
+          - alias: Find Saturday and Sunday forecasts in local time
+            variables:
+              weekend_forecasts: >
+                {% set ns = namespace(days=[]) %}
+                {% set forecast = weather[weather_entity].forecast if weather is defined and weather_entity in weather else [] %}
+                {% set saturday_delta = (5 - now().weekday()) % 7 %}
+                {% for name in ['Saturday', 'Sunday'] %}
+                  {% set start = today_at() + timedelta(days=saturday_delta + loop.index0) %}
+                  {% set end = start + timedelta(days=1) %}
+                  {% set items = namespace(found=[]) %}
+                  {% for item in forecast %}
+                    {% if item.datetime is defined and start <= item.datetime | as_datetime | as_local < end %}
+                      {% set items.found = items.found + [item] %}
+                    {% endif %}
+                  {% endfor %}
+                  {% set daytime = items.found | selectattr('is_daytime', 'defined') | selectattr('is_daytime', 'eq', true) | list %}
+                  {% set f = (daytime or items.found) | first | default({}) %}
+                  {% set partial = 'daily' not in supported and items.found | count == 1 %}
+                  {% if 'daily' not in supported and items.found | count > 1 %}
+                    {% set temps = items.found | selectattr('temperature', 'defined') | map(attribute='temperature') | select('is_number') | list %}
+                    {% set lows = items.found | selectattr('templow', 'defined') | map(attribute='templow') | select('is_number') | list %}
+                    {% set probabilities = items.found | selectattr('precipitation_probability', 'defined') | map(attribute='precipitation_probability') | select('is_number') | list %}
+                    {% set f = dict(f, temperature=temps | max) if temps else f %}
+                    {% set f = dict(f, templow=(lows + temps) | min) if (lows + temps) else f %}
+                    {% set f = dict(f, precipitation_probability=probabilities | max) if probabilities else f %}
+                  {% endif %}
+                  {% set ns.days = ns.days + [{'name': name, 'forecast': f, 'partial': partial}] %}
+                {% endfor %}
+                {{ ns.days }}
+          - alias: Respond with both days
+            set_conversation_response: !input response_weekend
+      - conditions: "{{ is_weekend }}"
+        sequence:
+          - set_conversation_response: !input response_no_data
       - conditions: "{{ daily and ('daily' in supported or 'twice_daily' in supported) }}"
         sequence:
           - alias: "Get the forecast data"
