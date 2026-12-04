@@ -187,7 +187,7 @@ fields:
 sequence:
   - alias: Set the input variables
     variables:
-      version: 20261116
+      version: 20261204
       calendar_entities: !input calendar_entities
       requested_type: "{{ time_period_type | default('daily') if time_period_type | default in ['daily', 'hourly'] else 'daily' }}"
   - alias: Validate the date and time provided by the LLM
@@ -258,7 +258,7 @@ sequence:
           {% set ns = namespace(events=[]) %}
           {% for entity, data in calendar_response.items() %}
             {% for e in data.events %}
-              {% set ns.events = ns.events + [dict(e, calendar=entity_name(entity, fallback=true) if entity_name is defined else state_attr(entity, 'friendly_name'))] %}
+              {% set ns.events = ns.events + [dict(e, start=(as_datetime(e.start) | as_local).isoformat() if e.start | string | length > 10 else e.start, end=(as_datetime(e.end) | as_local).isoformat() if e.end | string | length > 10 else e.end, calendar=entity_name(entity, fallback=true) if entity_name is defined else state_attr(entity, 'friendly_name'))] %}
             {% endfor %}
           {% endfor %}
           {{ ns.events | sort(attribute='start') }}
