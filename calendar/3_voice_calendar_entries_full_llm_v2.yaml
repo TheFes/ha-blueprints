@@ -143,7 +143,7 @@ fields:
 sequence:
   - alias: Set the input variables
     variables:
-      version: 20261116
+      version: 20261204
       query: "{{ query | default('', true) | string | trim }}"
       ai_task_entity: !input ai_task_entity
       llm_instructions: !input llm_instructions
@@ -254,12 +254,12 @@ sequence:
           {% for e in data.get('events', []) %}
             {% set ev = {
               'summary': e.summary | default('') | string | regex_replace('\\s+', ' ') | trim,
-              'start': e.start,
-              'end': e.end,
+              'start': (as_datetime(e.start) | as_local).isoformat() if e.start | string | length > 10 else e.start,
+              'end': (as_datetime(e.end) | as_local).isoformat() if e.end | string | length > 10 else e.end,
               'all_day': e.start | string | length == 10,
               'calendar': cal
             } %}
-            {% set ev = dict(ev, day=as_datetime(e.start).strftime('%A %-d %B %Y')) %}
+            {% set ev = dict(ev, day=as_datetime(ev.start).strftime('%A %-d %B %Y')) %}
             {% set ev = dict(ev, already_ended=true) if (as_datetime(e.end) | as_local if e.end | string | length > 10 else today_at() + timedelta(days=(as_datetime(e.end).date() - now().date()).days)) <= now() else ev %}
                         {% set ev = dict(ev, location=e.location | regex_replace('\\s+', ' ') | trim) if e.get('location') else ev %}
             {% set desc = e.description | default('', true) | string | regex_replace('\\s+', ' ') | trim %}

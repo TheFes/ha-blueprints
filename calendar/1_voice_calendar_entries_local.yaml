@@ -369,7 +369,7 @@ triggers:
   - trigger: conversation
     command: !input trigger
 variables:
-  version: 20261116
+  version: 20261204
   weekday: "{{ now().weekday() }}"
   daily_mapping:
     - phrases: !input today
@@ -483,10 +483,11 @@ actions:
   - variables:
       events: >
         {%- set ns = namespace(events=[]) %}
-        {%- for e in (merge_response(calendar) if calendar is defined else []) | sort(attribute='start') %}
-          {%- set ns.events = ns.events + [dict(e, summary=(e.summary | default('') | string | regex_replace('\\s+', ' ') | trim))] %}
+        {%- for e in (merge_response(calendar) if calendar is defined else []) %}
+          {#- convert timed events to local time, some calendars return them in UTC #}
+          {%- set ns.events = ns.events + [dict(e, summary=(e.summary | default('') | string | regex_replace('\\s+', ' ') | trim), start=(as_datetime(e.start) | as_local).isoformat() if e.start | string | length > 10 else e.start, end=(as_datetime(e.end) | as_local).isoformat() if e.end | string | length > 10 else e.end)] %}
         {%- endfor %}
-        {{ ns.events }}
+        {{ ns.events | sort(attribute='start') }}
   - if:
       - condition: template
         value_template: "{{ iif(events) }}"

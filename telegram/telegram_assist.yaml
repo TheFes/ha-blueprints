@@ -100,7 +100,7 @@ actions:
     repeat:
       while: >
         {{
-          repeat.index < llm_entity | count
+          repeat.index <= llm_entity | count
           and
           (
             response is undefined
@@ -115,6 +115,7 @@ actions:
             conversation_id: telegram_assist
             agent_id: "{{ llm_entity[repeat.index-1] }}"
           response_variable: response
+          continue_on_error: true
   - alias: Send respone to Telegram chat
     action: telegram_bot.send_message
     data:
