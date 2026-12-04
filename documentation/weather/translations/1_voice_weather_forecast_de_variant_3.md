@@ -205,7 +205,7 @@ Last update: 2026-11-16
       {%- endif %}
 
       {%- if wind_speed is not none -%}
-        {%- if wind_speed | float(0) >= wind_threshold %} Der Wind wird {{ wind_phrase }}{% if wind_direction is not none %} aus {{ wind_direction }} Richtung wehen{% endif %}.
+        {%- if wind_speed | float(0) >= wind_threshold %} Der Wind wird {{ wind_phrase }}{% if wind_direction is not none %} aus {{ wind_direction }} Richtung{% endif %} wehen.
         {%- endif %}
 
         {%- if wind_speed | float(0) >= wind_warning_threshold %} Wenn du also nicht unbedingt raus musst, bleib besser drinnen.
