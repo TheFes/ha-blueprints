@@ -442,6 +442,8 @@ actions:
           + button_5
           + acknowledge_button
         }}
+      callback_labels: >
+        {{ dict(inline_keyboard | map('regex_findall', '^(.*):(/.*)$') | map('first') | map('reverse') | list) }}
       is_problem: *is_problem
   - alias: Sends the alert messages based on the repeat list provided in the blueprint
     repeat:
@@ -598,6 +600,21 @@ actions:
                       if is_problem
                       else 0
                     }}
+              - alias: Answer the Telegram callback query for buttons of this alert
+                if: >
+                  {{
+                    wait.trigger is not none
+                    and wait.trigger.id == 'button_press'
+                    and wait.trigger.event.data.data in callback_labels
+                  }}
+                then:
+                  - action: telegram_bot.answer_callback_query
+                    continue_on_error: true
+                    data:
+                      config_entry_id: "{{ wait.trigger.event.data.bot.config_entry_id }}"
+                      callback_query_id: "{{ wait.trigger.event.data.id }}"
+                      message: "{{ callback_labels[wait.trigger.event.data.data] }}"
+                      show_alert: false
               - choose:
                   - conditions: "{{ wait.trigger.id == 'button_press' and wait.trigger.event.data.data == '/button_1_'~tag }}"
                     sequence: !input button_1_actions
