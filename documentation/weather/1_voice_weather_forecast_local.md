@@ -123,7 +123,7 @@ These variables always provide the real-time state directly from the weather ent
 | `current_apparent_temperature` | number | The current "feels like" temperature |
 | `current_wind_gust_speed` | number | The current wind gust speed |
 | `current_visibility` | number | The current visibility distance |
-| `current_precipitation` | number | The current precipitation amount |
+| `current_precipitation` | none | Deprecated, always `none`. Home Assistant weather entities don't provide a current precipitation amount. Use `precipitation` from the forecast instead |
 | `current_wind_bearing` | number | The current wind bearing in degrees |
 | `current_wind_direction` | text | The current wind direction cardinal |
 | `current_wind_speed` | number | The current wind speed |

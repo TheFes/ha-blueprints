@@ -487,7 +487,7 @@ triggers:
   - trigger: conversation
     command: !input trigger
 variables:
-  version: 20261116
+  version: 20261216
   daily_mapping:
     - phrases: !input current
       delta: 0
@@ -597,7 +597,9 @@ variables:
   current_apparent_temperature: "{{ state_attr(weather_entity, 'apparent_temperature') | round(value_round, default=current_temperature) }}"
   current_wind_gust_speed: "{{ state_attr(weather_entity, 'wind_gust_speed') | round(value_round, default=none) }}"
   current_visibility: "{{ state_attr(weather_entity, 'visibility') | round(value_round, default=none) }}"
-  current_precipitation: "{{ state_attr(weather_entity, 'precipitation') | round(value_round, default=none) }}"
+  # Home Assistant weather entities don't expose a current precipitation amount (only precipitation_unit).
+  # Kept as none so existing custom responses that reference it keep working.
+  current_precipitation: "{{ none }}"
   current_wind_bearing: "{{ state_attr(weather_entity, 'wind_bearing') | round(value_round, default=none) }}"
   current_wind_direction: >
     {% set raw = state_attr(weather_entity, 'wind_bearing') %}
