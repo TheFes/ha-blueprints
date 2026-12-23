@@ -174,7 +174,7 @@ triggers:
 actions:
   - alias: Set the input variables
     variables:
-      version: 20261204
+      version: 20261223
       ai_task_entity: !input ai_task_entity
       llm_instructions: !input llm_instructions
       structure:
@@ -237,6 +237,7 @@ actions:
         {{ d[:10] if d is match('\d{4}-\d{2}-\d{2}') else now().date() | string }}
       start_time: >
         {% set t = llm.get('start_time') | default('00:00:00', true) | string | trim %}
+        {% set t = t | regex_replace('(\.\d+)?([Zz]|[+-]\d{2}:?\d{2})?$', '') %}
         {% set t = t ~ ':00' if t is match('^\d{1,2}:\d{2}$') else t %}
         {{ t if as_timedelta(t) is not none else '00:00:00' }}
       length: "{{ [llm.get('time_period_length') | default(1) | int(1), 1] | max }}"
