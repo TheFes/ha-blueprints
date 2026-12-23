@@ -139,7 +139,7 @@ fields:
 sequence:
   - alias: Set the input variables
     variables:
-      version: 20261116
+      version: 20261223
       query: "{{ query | default('', true) | string | trim }}"
       ai_task_entity: !input ai_task_entity
       todo_entities: !input todo_entities
@@ -216,6 +216,7 @@ sequence:
       supports_description: "{{ state_attr(list_entity, 'supported_features') | int(0) | bitwise_and(64) > 0 }}"
       due_time: >
         {% set t = llm.get('due_time') | default('', true) | string | trim %}
+        {% set t = t | regex_replace('(\.\d+)?([Zz]|[+-]\d{2}:?\d{2})?$', '') %}
         {% set t = t ~ ':00' if t is match('^\d{1,2}:\d{2}$') else t %}
         {{ t if t and as_timedelta(t) is not none else '' }}
       due_date: >

@@ -187,7 +187,7 @@ fields:
 sequence:
   - alias: Set the input variables
     variables:
-      version: 20261204
+      version: 20261223
       calendar_entities: !input calendar_entities
       requested_type: "{{ time_period_type | default('daily') if time_period_type | default in ['daily', 'hourly'] else 'daily' }}"
   - alias: Validate the date and time provided by the LLM
@@ -197,6 +197,7 @@ sequence:
         {{ d[:10] if d is match('\d{4}-\d{2}-\d{2}') else '' }}
       start_time: >
         {% set t = start_time | default('00:00:00', true) | string | trim %}
+        {% set t = t | regex_replace('(\.\d+)?([Zz]|[+-]\d{2}:?\d{2})?$', '') %}
         {% set t = t ~ ':00' if t is match('^\d{1,2}:\d{2}$') else t %}
         {{ t if as_timedelta(t) is not none else '00:00:00' }}
       length: "{{ [time_period_length | default(1) | int(1), 1] | max }}"

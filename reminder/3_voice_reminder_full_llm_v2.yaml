@@ -178,7 +178,7 @@ fields:
 sequence:
   - alias: Set the input variables
     variables:
-      version: 20261116
+      version: 20261223
       query: "{{ query | default('', true) | string | trim }}"
       ai_task_entity: !input ai_task_entity
       todo_entity: !input todo_entity
@@ -285,6 +285,7 @@ sequence:
         {{ ([r] if r is string else r | list) | select('in', recipient_names) | unique | list }}
       time: >
         {% set t = '' if 'time' in ai_missing else llm.get('time') | default('', true) | string | trim %}
+        {% set t = t | regex_replace('(\\.\\d+)?([Zz]|[+-]\\d{2}:?\\d{2})?$', '') %}
         {% set t = t ~ ':00' if t is match('^\\d{1,2}:\\d{2}$') else t %}
         {{ t if t and as_timedelta(t) is not none else '' }}
       date: >

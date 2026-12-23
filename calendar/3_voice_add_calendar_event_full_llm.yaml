@@ -153,7 +153,7 @@ fields:
 sequence:
   - alias: Set the input variables
     variables:
-      version: 20261116
+      version: 20261223
       query: "{{ query | default('', true) | string | trim }}"
       ai_task_entity: !input ai_task_entity
       calendar_entities: !input calendar_entities
@@ -262,6 +262,7 @@ sequence:
         {% set ns = namespace(t={}) %}
         {% for k in ['start_time', 'end_time'] %}
           {% set t = '' if k in ai_missing else llm.get(k) | default('', true) | string | trim %}
+          {% set t = t | regex_replace('(\\.\\d+)?([Zz]|[+-]\\d{2}:?\\d{2})?$', '') %}
           {% set t = t ~ ':00' if t is match('^\\d{1,2}:\\d{2}$') else t %}
           {% set ns.t = dict(ns.t.items() | list + [(k, t if t and as_timedelta(t) is not none else '')]) %}
         {% endfor %}
