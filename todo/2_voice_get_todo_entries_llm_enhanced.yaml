@@ -166,7 +166,7 @@ triggers:
 actions:
   - alias: Set the input variables
     variables:
-      version: 20261116
+      version: 20261224
       ai_task_entity: !input ai_task_entity
       todo_entities: !input todo_entities
       default_list: !input default_list
@@ -262,7 +262,7 @@ actions:
           {% for i in data.get('items', []) %}
             {% set it = {'summary': i.summary | default('') | string | regex_replace('\\s+', ' ') | trim} %}
             {% set it = dict(it, status=i.status) if status == 'all' else it %}
-            {% if i.due %}
+            {% if i.get('due') %}
               {% set due = as_datetime(i.due) %}
               {% set due_local = due | as_local if i.due | string | length > 10 else today_at() + timedelta(days=(due.date() - now().date()).days) %}
               {% set it = dict(it, due=i.due, due_day=due.strftime('%A %-d %B %Y')) %}
