@@ -2,7 +2,7 @@
 
 Translation for: [1_voice_weather_forecast_local](/weather/1_voice_weather_forecast_local.yaml)
 Translation by: @TheFes
-Last update: 2026-11-16
+Last update: 2026-12-31
 
 # How to use this translation
 
@@ -43,6 +43,11 @@ Last update: 2026-11-16
       - zaterdag
       sunday:
       - zondag
+      weekend:
+      - weekend
+      - het weekend
+      - dit weekend
+      - komend weekend
       current:
       - nu
       - op dit moment
@@ -115,6 +120,16 @@ Last update: 2026-11-16
         Dus als je niet per se naar buiten hoeft, blijf dan vooral lekker binnen.{% elif wind_speed | float(0) >= 
         wind_joke_threshold %}Dus zorg dat je {% if rain_expected %}paraplu {% else %}'t
         {% endif %}niet weg waait!{% endif %}
+      response_weekend: >-
+        {%- for day in weekend_forecasts %}{% set f = day.forecast %}
+        {%- if f.get('temperature') is number %}
+        {{ day.name }} wordt het {{ f.temperature | round(value_round) }} graden{% if f.get('condition') %} {{ translations.get(f.condition, f.condition) }}{% endif %}.
+        {%- if f.get('templow') is number and f.templow != f.temperature %} De temperatuur ligt tussen de {{ f.templow | round(value_round) }} en {{ f.temperature | round(value_round) }} graden.{% endif %}
+        {%- if f.get('precipitation_probability') | float(-1) > rain_warning_threshold %} Er is {{ f.precipitation_probability | round(value_round) }}% kans op regen.{% endif %}
+        {%- else %}
+        Geen weersvoorspelling beschikbaar voor {{ day.name | lower }}.
+        {%- endif %}
+        {% endfor %}
       response_current: >
         Het is nu {{ current_temperature }} graden {{ current_condition_translated }}. 
         De temperatuur zal vandaag tussen de {{ templow }} en {{ temperature }}

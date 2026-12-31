@@ -4,7 +4,7 @@ Translation for: [1_voice_weather_forecast_local](/weather/1_voice_weather_forec
 
 Translation by: @PocketMiner82
 
-Last update: 2026-11-16
+Last update: 2026-12-31
 
 # How to use this translation
 
@@ -74,6 +74,12 @@ Last update: 2026-11-16
       - diesen sonntag
       - kommende sonntag
       - kommenden sonntag
+    weekend:
+      - wochenende
+      - am wochenende
+      - dieses wochenende
+      - kommendes wochenende
+      - nächstes wochenende
     current:
       - gerade
       - aktuell
@@ -212,6 +218,15 @@ Last update: 2026-11-16
         {%- elif wind_speed | float(0) >= wind_joke_threshold %} Pass auf, dass dir dein Regenschirm nicht davonfliegt!
         {%- endif %}
       {%- endif %}
+    response_weekend: >-
+      {%- for day in weekend_forecasts %}{% set f = day.forecast %}
+      {%- if f.get('temperature') is number %}
+      {{ day.name }}:{% if f.get('condition') %} Es{{ translations.get(f.condition, ' ' ~ f.condition) }}.{% endif %} Die Temperatur wird bei{% if f.get('templow') is number and f.templow != f.temperature %} minimal {{ f.templow | round(value_round) }} und{% endif %} maximal {{ f.temperature | round(value_round) }} Grad liegen.
+      {%- if f.get('precipitation_probability') | float(-1) > rain_warning_threshold %} Es besteht eine {{ f.precipitation_probability | round(value_round) }} prozentige Wahrscheinlichkeit für Regen. Nimm also besser einen Regenschirm mit, wenn du rausgehst.{% endif %}
+      {%- else %}
+      Es ist keine Wettervorhersage für {{ day.name }} verfügbar.
+      {%- endif %}
+      {% endfor %}
     wind_phrases:
       windstill: 0
       leise ziehend: 1

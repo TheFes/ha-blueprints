@@ -2,7 +2,7 @@
 
 Translation for: [1_voice_weather_forecast_local](/weather/1_voice_weather_forecast_local.yaml)
 Translation by: @danielrheinbay
-Last update: 2026-11-16
+Last update: 2026-12-31
 
 # How to use this translation
 
@@ -38,6 +38,11 @@ Last update: 2026-11-16
       - samstag
       sunday:
       - sonntag
+      weekend:
+      - wochenende
+      - am wochenende
+      - dieses wochenende
+      - kommendes wochenende
       night:
       - nacht
       - heute nacht
@@ -75,6 +80,16 @@ Last update: 2026-11-16
       response_invalid_phrase: Ich kann keine Wettervorhersage für {{ phrase }} abrufen
       response_no_data: Keine Wettervorhersage verfügbar für {{ phrase }}
       response_forecast: Es wird {{ temperature }} Grad {{ condition_translated }}. {% if temperature != apparent_temperature %}Es fühlt sich an wie {{ apparent_temperature }} Grad.{% endif %} {% if rain_expected %}Es besteht ein {{ precipitation_probability }}-prozentiges Risiko für {{ precipitation }} Millimeter regen, also nimm einen Regenschirm mit, wenn du rausgehst.{% endif %} {% if uv_index | float(-1) > 3 and condition in ['sunny', 'partlycloudy', 'clear'] %}Die Sonne scheint stark heute, also trage Sonnenschutz auf, wenn du nach draußen gehst.{% endif %} {% if wind_speed | float(0) >= wind_threshold %} Der Wind wird {{ wind_phrase }}.{% endif %} {% if wind_speed | float(0) >= wind_warning_threshold %}Also, wenn du nicht unbedingt raus musst, bleib lieber drinnen.{% elif wind_speed | float(0) >= wind_joke_threshold %}Also pass auf, dass dir {% if rain_expected %}dein Regenschirm {% else %}'s{% endif %} nicht wegfliegt!{% endif %}
+      response_weekend: >-
+        {%- for day in weekend_forecasts %}{% set f = day.forecast %}
+        {%- if f.get('temperature') is number %}
+        Am {{ day.name }} wird es {{ f.temperature | round(value_round) }} Grad{% if f.get('condition') %} {{ translations.get(f.condition, f.condition) }}{% endif %}.
+        {%- if f.get('templow') is number and f.templow != f.temperature %} Die Temperatur liegt zwischen {{ f.templow | round(value_round) }} und {{ f.temperature | round(value_round) }} Grad.{% endif %}
+        {%- if f.get('precipitation_probability') | float(-1) > rain_warning_threshold %} Es besteht eine {{ f.precipitation_probability | round(value_round) }}% Wahrscheinlichkeit für Regen.{% endif %}
+        {%- else %}
+        Keine Wettervorhersage für {{ day.name }} verfügbar.
+        {%- endif %}
+        {% endfor %}
       wind_phrases:
         windstill: 0
         schwach: 1
