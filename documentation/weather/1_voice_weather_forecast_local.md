@@ -17,7 +17,7 @@ Using this blueprint you can create an automation to request the weather forecas
 ## Limitations of this automation
 
 * The sentences used to trigger the automation are rather strict
-* For full days you can only ask forecasts up to one week ahead and for a period of one full day. For partial days only `night`, `morning`, `afternoon` and `evening` are possible (optionally combined with a day, like `tomorrow morning` or `saturday evening`), no other (subset of) hours.
+* For full days you can only ask forecasts up to one week ahead and for a period of one full day, or for the weekend. For partial days only `night`, `morning`, `afternoon` and `evening` are possible (optionally combined with a day, like `tomorrow morning` or `saturday evening`), no other (subset of) hours.
 * The response is predefined, and therefore will follow the same format every time you request the weather. 
 * In case you want to use it in another language as English, you need to provide translations for a large number of settings. You can also find translations in the `translations` folder in this directory.
 
@@ -58,6 +58,16 @@ Capitalization is ignored when checking a (voice) command with a trigger sentenc
 
 These settings can be use to set which terms can be used to request a forecast. Multiple terms can be entered for a single parameter.
 
+#### Note on the terms for the weekend
+
+With the terms set for `Weekend` you can request the forecast for Saturday and Sunday in one go, for example `What's the weather like this weekend`. This needs a weather entity with a daily or twice-daily forecast.
+
+- From Monday to Friday you get the forecast for the upcoming Saturday and Sunday
+- On Saturday you get the forecast for today and tomorrow
+- On Sunday you only get the forecast for today
+
+The names of the days in the response are taken from the first term set for `Saturday` and `Sunday`.
+
 #### Note on the terms for part of a day
 
 When checking for the terms which are part of the day, they will also be checked against the values set for `Tomorrow`. If there is a match for one of the terms for `Tomorrow`, a day will be added.
@@ -71,10 +81,11 @@ When you ask for a part of the day which has already passed (for example `mornin
 
 First part of this section set how the state of the weather entity will be used in the response. So for example the state `windy-cloudy` will be `windy and cloudy`.
 
-#### `response_current` vs `response_forecast`
+#### `response_current` vs `response_forecast` vs `response_weekend`
 
 - `response_current`: Used when the question is about the current weather. The variables below will contain data about today. Can be used together with the *Current state variables* to e.g. show current temperature **and** min/max for today.
 - `response_forecast`: Used when the question is about future weather. The variables below will contain data about the requested `{{ phrase }}`.
+- `response_weekend`: Used when the question is about the weekend. The forecast is in the `weekend_forecasts` variable, the other forecast variables below are not available. The *Current state variables* and the thresholds can be used.
 
 #### Variables
 
@@ -105,6 +116,15 @@ Not every weather provider provides all values. In the forecast for a full day, 
 | `wind_joke_threshold` | number | Set in the blueprint, it is used in the default response template to issue a small joke about the wind |
 | `wind_warning_threshold` | number | Set in the blueprint, can be used to issue a warning about the wind |
 | `uv_index` | number | The (highest) UV index |
+
+#### Weekend variable
+
+`weekend_forecasts` is only available in `response_weekend`. It is a list with an item for each day of the weekend (only Sunday when you ask on Sunday), and each item contains:
+
+| Key | Type | Description |
+| :--- | :--- | :--- |
+| `name` | text | The name of the day, the first term set for `Saturday` or `Sunday` |
+| `forecast` | dictionary | The forecast for that day as provided by the weather entity, for example `temperature`, `templow`, `condition` and `precipitation_probability`. Empty when there is no forecast for that day. The values are not rounded, and the condition is not translated |
 
 #### Current state variables
 
